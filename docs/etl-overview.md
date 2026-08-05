@@ -45,6 +45,7 @@ flowchart LR
 ## Logica del Cursor
 
 - `api.process_number."on"` guarda el ultimo `api.zipcodes.id` procesado correctamente.
+- `api.nsopw_zip_etl_progress` guarda el estado auditable de cada tanda procesada.
 - El ETL consulta siempre:
 
 ```sql
@@ -57,6 +58,7 @@ limit :limit;
 
 - Si el cursor esta en `29683`, el siguiente batch empieza en `29684`.
 - El cursor solo avanza despues de guardar correctamente un batch, o despues de saltar un ZIP individual rechazado por el API.
+- El progreso por tanda puede quedar en `running`, `succeeded`, `skipped`, `split` o `failed`.
 
 ## Batching y Throttle
 
@@ -74,10 +76,10 @@ python -m app.etl.nsopw_zip_etl --all --batch-size 5 --delay-seconds 10 --timeou
 ## Manejo de Errores
 
 - `200 OK`: guarda todos los offenders devueltos.
-- `422`: divide el batch en partes mas pequenas.
-- `422` con un solo ZIP: salta ese ZIP y avanza el cursor para no bloquear todo el proceso.
+- `422`: marca la tanda como `split` y divide el batch en partes mas pequenas.
+- `422` con un solo ZIP: marca `skipped`, salta ese ZIP y avanza el cursor para no bloquear todo el proceso.
 - `403 Cloudflare`: espera y reintenta.
-- Error fatal no manejado: el proceso se detiene y el cursor queda en el ultimo batch exitoso.
+- Error fatal no manejado: marca `failed`, detiene el proceso y deja el cursor en el ultimo batch exitoso.
 
 ## Escritura en Base de Datos
 
@@ -94,4 +96,3 @@ La funcion:
 - Guarda `aliases`, `locations` y `source_payload` como `jsonb`.
 - Tolera campos faltantes o nulos.
 - Evita duplicados usando `unique (jurisdiction_id, offender_uri)` cuando esos campos existen.
-

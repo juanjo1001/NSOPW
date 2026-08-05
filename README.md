@@ -49,7 +49,8 @@ pytest
 
 El script lee `api.zipcodes`, llama el endpoint NSOPW por tandas de ZIPs y guarda los offenders
 en `api.offeders`. El progreso queda en `api.process_number."on"` con el ultimo
-`api.zipcodes.id` procesado correctamente.
+`api.zipcodes.id` procesado correctamente, y cada tanda queda auditada en
+`api.nsopw_zip_etl_progress`.
 
 ```bash
 source .venv/bin/activate
@@ -84,4 +85,56 @@ Para reiniciar desde el primer ZIP:
 
 ```sql
 update api.process_number set "on" = '0';
+```
+
+Para monitorear las tandas:
+
+```sql
+select status, count(*)
+from api.nsopw_zip_etl_progress
+group by status
+order by status;
+```
+
+Para exportar el progreso a CSV:
+
+```bash
+python -m app.etl.nsopw_zip_etl --progress-report-csv data/nsopw/zip-etl-progress.csv
+```
+
+Para exportar el CSV maestro de ofensores:
+
+```bash
+python -m app.etl.nsopw_zip_etl --offenders-export-csv data/nsopw/offenders-master.csv
+```
+
+## ETL NSOPW detalle por offender_uri
+
+Cuando `api.offeders` ya tiene registros con `offender_uri`, puedes descargar la pagina
+de detalle de cada ofensor y guardar el HTML bruto para parsearlo despues:
+
+```bash
+source .venv/bin/activate
+python -m app.etl.nsopw_offender_detail_etl --limit 50 --delay-seconds 10 --timeout-seconds 60
+```
+
+Para procesar todos los pendientes:
+
+```bash
+python -m app.etl.nsopw_offender_detail_etl --all --delay-seconds 20 --timeout-seconds 60
+```
+
+El resultado queda en `profile_raw_html`, `profile_payload`, `profile_fetched_at`,
+`profile_fetch_status` y `profile_fetch_error`.
+
+Si un dominio esta caido o no responde, puedes excluirlo temporalmente:
+
+```bash
+python -m app.etl.nsopw_offender_detail_etl --limit 200 --exclude-domain sor.cjis.pr.gov
+```
+
+Tambien puedes apuntar a un dominio especifico:
+
+```bash
+python -m app.etl.nsopw_offender_detail_etl --limit 10 --include-domain sor.dps.texas.gov
 ```
