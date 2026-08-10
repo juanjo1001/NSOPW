@@ -9,6 +9,18 @@ DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DB"
 COURTLISTENER_TOKEN="your_courtlistener_token"
 ```
 
+## CourtListener-Only Schema
+
+For a clean cloud test, apply only the CourtListener tables:
+
+```bash
+psql "$DATABASE_URL" -f database/courtlistener_schema.sql
+```
+
+This creates the `api.hotel_trafficking_*`, `api.courtlistener_search_jobs`,
+and `api.courtlistener_enrichment_jobs` objects. It does not create NSOPW
+offender or ZIP-code tables.
+
 ## Build
 
 ```bash

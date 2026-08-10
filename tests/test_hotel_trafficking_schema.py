@@ -73,3 +73,14 @@ def test_courtlistener_search_jobs_are_declared() -> None:
     assert "next_url text" in schema_sql
     assert "completed boolean not null default false" in schema_sql
     assert "unique (query, result_type)" in schema_sql
+
+
+def test_courtlistener_schema_excludes_nsopw_tables() -> None:
+    schema_sql = Path("database/courtlistener_schema.sql").read_text()
+
+    assert "create table if not exists api.hotel_trafficking_cases" in schema_sql
+    assert "create table if not exists api.courtlistener_search_jobs" in schema_sql
+    assert "create table if not exists api.courtlistener_enrichment_jobs" in schema_sql
+    assert "api.offeders" not in schema_sql
+    assert "api.zipcodes" not in schema_sql
+    assert "api.nsopw_zip_etl_progress" not in schema_sql
